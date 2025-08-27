@@ -903,6 +903,22 @@ def handle_event(event):
             S.send_message(uid,"Обновлено." if toggled else "Выберите / Назад.", UI.features_toggle_keyboard())
             return
 
+        if sub=="mode_select":
+            # Handle mode selection button presses
+            mode_changed = False
+            mode_names = {"1 тест": 1, "2 норм": 2, "3 редакт": 3, "4 мёртвая рука": 4}
+            for mode_text, mode_num in mode_names.items():
+                if mode_text in low:
+                    S.settings["bot_mode"] = mode_num
+                    S.save_settings()
+                    mode_changed = True
+                    S.send_message(uid, f"✅ Режим изменён на: {mode_text.title()}", 
+                                 UI.mode_select_keyboard(mode_num))
+                    break
+            if not mode_changed:
+                S.send_message(uid, "Выберите режим / Назад.", UI.mode_select_keyboard(S.settings.get("bot_mode", 2)))
+            return
+
         if sub=="profile_settings":
             mapping={
                 "баланс":"show_balance","прибыль нед.":"show_weekly_profit",
@@ -1046,6 +1062,29 @@ def handle_event(event):
             S.admin_state[uid]="um_dossier"; S.send_message(uid,"Формат: id|Текст досье", UI.admin_user_management_keyboard()); return
         if low=="список блокировок":
             S.send_message(uid,list_blocked(), UI.admin_user_management_keyboard()); return
+
+        # Text commands for review moderation
+        if low.startswith("одобрить отзыв "):
+            # Parse "одобрить отзыв [ID]"
+            parts = text.split()
+            if len(parts) >= 3:
+                review_id = parts[2]
+                result = approve_review(review_id, uid)
+                S.send_message(uid, result)
+            else:
+                S.send_message(uid, "Формат: одобрить отзыв [ID]")
+            return
+
+        if low.startswith("отклонить отзыв "):
+            # Parse "отклонить отзыв [ID]"
+            parts = text.split()
+            if len(parts) >= 3:
+                review_id = parts[2]
+                result = reject_review(review_id, uid)
+                S.send_message(uid, result)
+            else:
+                S.send_message(uid, "Формат: отклонить отзыв [ID]")
+            return
 
         S.send_message(uid,"Команда не распознана.", UI.admin_keyboard())
         return
